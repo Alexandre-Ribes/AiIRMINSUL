@@ -6,9 +6,9 @@ import discord
 from discord.ext import commands
 
 # Extensions
-import economy
-import profile
-import help_   # help_.py
+import cogs/economy
+import cogs/profile
+import cogs/help_   # help_.py
 from keep_alive import keep_alive  # keep_alive.py
 
 
