@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 
 # Extensions
-from cogs import economy, profile, help_
+import economy, profile, help_
 
 from keep_alive import keep_alive  # keep_alive.py
 
