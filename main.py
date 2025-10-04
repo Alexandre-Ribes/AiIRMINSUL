@@ -1,28 +1,34 @@
+import os
+import asyncio
+from dotenv import load_dotenv
+
 import discord
 from discord.ext import commands
-from keep_alive import keep_alive
-import os
-from dotenv import load_dotenv
-import asyncio
 
+# Extensions
 import economy
 import profile
-import help_  # rename de help.py
+import help_   # help_.py
+from keep_alive import keep_alive  # keep_alive.py
 
-# Charger les variables depuis le .env
+
+# ===================== CHARGEMENT DES VARIABLES =====================
 load_dotenv()
+TOKEN = os.getenv("TOKEN")
 
-# ===================== CONFIGURATION =====================
+
+# ===================== CONFIGURATION DU BOT =====================
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
 
-# Utiliser une sous-classe pour setup_hook
 class MyBot(commands.Bot):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
 
     async def setup_hook(self):
-        # Lance la boucle keep_alive_loop après que le bot soit prêt
+        """Lance la boucle de keep_alive après que le bot soit prêt"""
         asyncio.create_task(self.keep_bot_alive_loop())
 
     async def keep_bot_alive_loop(self):
@@ -35,7 +41,8 @@ class MyBot(commands.Bot):
 
 bot = MyBot(command_prefix="!", intents=intents, help_command=None)
 
-# ===================== IMPORTS DES EXTENSIONS =====================
+
+# ===================== CHARGEMENT DES EXTENSIONS =====================
 economy.setup(bot)
 profile.setup(bot)
 help_.setup(bot)
@@ -55,13 +62,11 @@ async def on_command_error(ctx, error):
     if isinstance(error, commands.CommandNotFound):
         return
     elif isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(
-            "❌ Argument manquant. Tape `!help` pour voir les commandes.")
+        await ctx.send("❌ Argument manquant. Tape `!help` pour voir les commandes.")
     elif isinstance(error, commands.BadArgument):
         await ctx.send("❌ Argument invalide. Vérifie ta commande.")
     elif isinstance(error, commands.MissingPermissions):
-        await ctx.send("❌ Tu n’as pas la permission d’utiliser cette commande."
-                       )
+        await ctx.send("❌ Tu n’as pas la permission d’utiliser cette commande.")
     else:
         print(f"Erreur: {error}")
         await ctx.send("❌ Une erreur s’est produite.")
@@ -70,8 +75,7 @@ async def on_command_error(ctx, error):
 # ===================== LANCEMENT =====================
 if __name__ == "__main__":
     keep_alive()  # Lance le mini-serveur Flask pour UptimeRobot
-    token = os.getenv("TOKEN")
-    if not token:
+    if not TOKEN:
         print("❌ Erreur : le token n'a pas été défini !")
     else:
-        bot.run(token)
+        bot.run(TOKEN)
