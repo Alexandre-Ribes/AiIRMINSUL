@@ -131,3 +131,45 @@ def setup(bot):
                 inline=False
             )
         await ctx.send(embed=embed)
+
+    @bot.command(name="delete")
+    async def delete_character(ctx, *, character_name):
+        """
+        Supprime un personnage définitivement après confirmation.
+        Usage : !delete "Nom du personnage"
+        """
+        user_id = str(ctx.author.id)
+        char = get_user_char(user_id, character_name)
+
+        if not char:
+            return await ctx.send(f"❌ Le personnage **{character_name}** n'existe pas.")
+
+        # Demande de confirmation
+        await ctx.send(
+            f"{ctx.author.mention}, es-tu sûr de vouloir **supprimer définitivement** le personnage **{character_name}** ?\n"
+            "✅ pour confirmer, ❌ pour annuler (15 secondes)."
+        )
+
+        def check(m):
+            return m.author == ctx.author and m.channel == ctx.channel and m.content in ["✅", "❌"]
+
+        try:
+            msg = await bot.wait_for("message", timeout=15.0, check=check)
+        except asyncio.TimeoutError:
+            return await ctx.send("⏱️ Temps écoulé, suppression annulée.")
+
+        if msg.content == "❌":
+            return await ctx.send("❌ Suppression annulée.")
+
+        # Récupération des données utilisateur
+        from utils import load_data, save_data
+        data = load_data()
+
+        if user_id in data and character_name.lower() in data[user_id]:
+            del data[user_id][character_name.lower()]
+            save_data(data)
+            await ctx.send(f"🗑️ Le personnage **{character_name}** a été supprimé avec succès.")
+        else:
+            await ctx.send(f"❌ Erreur : impossible de trouver **{character_name}** dans la base de données.")
+
+    
