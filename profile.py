@@ -1,126 +1,121 @@
 import discord
 from discord.ext import commands
-from utils import get_user_char, save_user_char, load_data, save_data
-
-def clean_name(name: str):
-    """Nettoie un nom en retirant les guillemets"""
-    return name.strip().strip('"').strip("'")
+import re
+from utils import get_user_char, save_user_char, load_data
 
 def setup(bot):
 
-    @bot.command(name="create")
-    async def create_character(ctx, *, character_name):
-        """Crée un nouveau personnage avec 100$ en poche et 0$ en banque"""
-        if not (character_name.startswith('"') and character_name.endswith('"')):
-            return await ctx.send(
-                "❌ Mets le nom du personnage entre guillemets.\nExemple : `!create \"TEST A\"`"
-            )
+    def extract_quotes(content: str):
+        """Extrait le texte entre guillemets, ex: "TEST A" "Ordre" → ['TEST A', 'Ordre']"""
+        return re.findall(r'"([^"]+)"', content)
 
+    @bot.command(name="create")
+    async def create_character(ctx):
+        """Crée un nouveau personnage"""
+        args = extract_quotes(ctx.message.content)
+        if not args:
+            return await ctx.send('❌ Utilise : `!create "Nom du personnage"`')
+
+        character_name = args[0]
         user_id = str(ctx.author.id)
-        character_name_clean = clean_name(character_name).lower()
 
         user_data = load_data()
         if user_id not in user_data:
             user_data[user_id] = {}
 
-        if character_name_clean in user_data[user_id]:
-            return await ctx.send(f"❌ Le personnage **{character_name_clean}** existe déjà !")
+        if character_name.lower() in user_data[user_id]:
+            return await ctx.send(f"❌ Le personnage **{character_name}** existe déjà !")
 
         character_data = {
-            "nom": clean_name(character_name),
+            "nom": character_name,
             "affiliation": "",
             "pocket_money": 100,
             "bank_money": 0,
         }
 
-        save_user_char(user_id, character_name_clean, character_data)
+        save_user_char(user_id, character_name.lower(), character_data)
 
         embed = discord.Embed(
             title="✅ Personnage créé !",
-            description=f"**{clean_name(character_name)}** a été créé avec succès !",
-            color=discord.Color.green()
+            description=f"**{character_name}** a été créé avec succès !",
+            color=discord.Color.green(),
         )
         embed.add_field(name="Argent initial", value="100$ en poche", inline=False)
         await ctx.send(embed=embed)
 
     @bot.command(name="setname")
-    async def set_name(ctx, old_name, *, new_name):
-        """Modifie le nom d'un personnage"""
-        if not (old_name.startswith('"') and new_name.endswith('"')):
+    async def set_name(ctx):
+        """Change le nom d’un personnage"""
+        args = extract_quotes(ctx.message.content)
+        if len(args) != 2:
             return await ctx.send(
-                "❌ Utilise les guillemets pour le nom et le nouveau nom.\nExemple : `!setname \"TEST A\" \"TEST Z\"`"
+                '❌ Utilise : `!setname "Ancien nom" "Nouveau nom"`'
             )
 
+        old_name, new_name = args
         user_id = str(ctx.author.id)
-        old_name_clean = clean_name(old_name).lower()
-        new_name_clean = clean_name(new_name)
+        char = get_user_char(user_id, old_name.lower())
 
-        char = get_user_char(user_id, old_name_clean)
         if not char:
-            return await ctx.send(f"❌ Le personnage **{clean_name(old_name)}** n'existe pas !")
+            return await ctx.send(f"❌ Le personnage **{old_name}** n'existe pas !")
 
-        char["nom"] = new_name_clean
-        save_user_char(user_id, new_name_clean.lower(), char)
-
-        await ctx.send(f"✅ Le nom de **{clean_name(old_name)}** a été changé en **{new_name_clean}**")
+        char["nom"] = new_name
+        save_user_char(user_id, new_name.lower(), char)
+        await ctx.send(f"✅ Le personnage **{old_name}** a été renommé en **{new_name}**.")
 
     @bot.command(name="setaffiliation")
-    async def set_affiliation(ctx, character_name, *, affiliation):
-        """Modifie l'affiliation d'un personnage"""
-        if not (character_name.startswith('"') and '"' in affiliation):
+    async def set_affiliation(ctx):
+        """Change l’affiliation d’un personnage"""
+        args = extract_quotes(ctx.message.content)
+        if len(args) != 2:
             return await ctx.send(
-                "❌ Utilise les guillemets pour le nom et l’affiliation.\nExemple : `!setaffiliation \"TEST A\" \"Ordre de Lumina\"`"
+                '❌ Utilise : `!setaffiliation "Nom du personnage" "Nouvelle affiliation"`'
             )
 
-        # Séparation propre des deux chaînes entre guillemets
-        try:
-            parts = ctx.message.content.split('"')
-            name = parts[1].strip()
-            affiliation_text = parts[3].strip()
-        except IndexError:
-            return await ctx.send(
-                "❌ Format invalide.\nExemple correct : `!setaffiliation \"TEST A\" \"Ordre de Lumina\"`"
-            )
-
+        name, affiliation = args
         user_id = str(ctx.author.id)
         char = get_user_char(user_id, name.lower())
+
         if not char:
             return await ctx.send(f"❌ Le personnage **{name}** n'existe pas !")
 
-        char["affiliation"] = affiliation_text
+        char["affiliation"] = affiliation
         save_user_char(user_id, name.lower(), char)
-        await ctx.send(f"✅ L'affiliation de **{name}** a été mise à jour en **{affiliation_text}**")
+        await ctx.send(f"✅ L’affiliation de **{name}** a été mise à jour : **{affiliation}**")
 
     @bot.command(name="profile")
-    async def show_profile(ctx, *, character_name):
-        """Affiche le profil complet d'un personnage"""
-        if not (character_name.startswith('"') and character_name.endswith('"')):
-            return await ctx.send(
-                "❌ Mets le nom entre guillemets.\nExemple : `!profile \"TEST A\"`"
-            )
+    async def show_profile(ctx):
+        """Affiche le profil complet"""
+        args = extract_quotes(ctx.message.content)
+        if not args:
+            return await ctx.send('❌ Utilise : `!profile "Nom du personnage"`')
 
+        name = args[0]
         user_id = str(ctx.author.id)
-        char = get_user_char(user_id, clean_name(character_name).lower())
+        char = get_user_char(user_id, name.lower())
+
         if not char:
-            return await ctx.send(f"❌ Le personnage **{clean_name(character_name)}** n'existe pas !")
+            return await ctx.send(f"❌ Le personnage **{name}** n'existe pas !")
 
         embed = discord.Embed(title=f"Profil de {char['nom']}", color=discord.Color.blue())
         embed.add_field(name="Nom", value=char.get("nom", "Non défini"), inline=True)
-        embed.add_field(name="Affiliation", value=char.get("affiliation", "Non définie"), inline=True)
-        embed.add_field(name="💵 Argent en poche", value=f"{char.get('pocket_money', 0)}$", inline=True)
-        embed.add_field(name="🏦 Argent en banque", value=f"{char.get('bank_money', 0)}$", inline=True)
-        embed.add_field(name="💰 Total", value=f"{char.get('pocket_money',0) + char.get('bank_money',0)}$", inline=True)
+        embed.add_field(name="Affiliation", value=char.get("affiliation", "Aucune"), inline=True)
+        embed.add_field(name="💵 Poche", value=f"{char.get('pocket_money', 0)}$", inline=True)
+        embed.add_field(name="🏦 Banque", value=f"{char.get('bank_money', 0)}$", inline=True)
+        total = char.get('pocket_money', 0) + char.get('bank_money', 0)
+        embed.add_field(name="💰 Total", value=f"{total}$", inline=True)
+
         await ctx.send(embed=embed)
 
     @bot.command(name="characters")
     async def list_characters(ctx, target_user: discord.Member = None):
-        """Liste tous les personnages d'un utilisateur"""
+        """Liste les personnages d’un utilisateur"""
         user = target_user or ctx.author
         user_data = load_data()
         characters = user_data.get(str(user.id), {})
 
         if not characters:
-            return await ctx.send(f"❌ {user.mention} n'a aucun personnage !")
+            return await ctx.send(f"❌ {user.mention} n’a aucun personnage !")
 
         embed = discord.Embed(title=f"📋 Personnages de {user.display_name}", color=discord.Color.purple())
         for char_name, char_data in characters.items():
