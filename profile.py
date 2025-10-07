@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 import re
+import asyncio
 from utils import get_user_char, save_user_char, load_data
 
 def setup(bot):
@@ -9,7 +10,7 @@ def setup(bot):
         """Extrait le texte entre guillemets, ex: "TEST A" "Ordre" → ['TEST A', 'Ordre']"""
         return re.findall(r'"([^"]+)"', content)
 
-    @bot.command(name="create")
+    @bot.command(name="create", help='Crée un nouveau personnage.\nExemple : !create "TEST A"')
     async def create_character(ctx):
         """Crée un nouveau personnage"""
         args = extract_quotes(ctx.message.content)
@@ -43,14 +44,12 @@ def setup(bot):
         embed.add_field(name="Argent initial", value="100$ en poche", inline=False)
         await ctx.send(embed=embed)
 
-    @bot.command(name="setname")
+    @bot.command(name="setname", help='Renomme un personnage.\nExemple : !setname "Ancien Nom" "Nouveau Nom"')
     async def set_name(ctx):
         """Change le nom d’un personnage"""
         args = extract_quotes(ctx.message.content)
         if len(args) != 2:
-            return await ctx.send(
-                '❌ Utilise : `!setname "Ancien nom" "Nouveau nom"`'
-            )
+            return await ctx.send('❌ Utilise : `!setname "Ancien nom" "Nouveau nom"`')
 
         old_name, new_name = args
         user_id = str(ctx.author.id)
@@ -63,14 +62,12 @@ def setup(bot):
         save_user_char(user_id, new_name.lower(), char)
         await ctx.send(f"✅ Le personnage **{old_name}** a été renommé en **{new_name}**.")
 
-    @bot.command(name="setaffiliation")
+    @bot.command(name="setaffiliation", help='Change l’affiliation d’un personnage.\nExemple : !setaffiliation "TEST A" "Ordre Jedi"')
     async def set_affiliation(ctx):
         """Change l’affiliation d’un personnage"""
         args = extract_quotes(ctx.message.content)
         if len(args) != 2:
-            return await ctx.send(
-                '❌ Utilise : `!setaffiliation "Nom du personnage" "Nouvelle affiliation"`'
-            )
+            return await ctx.send('❌ Utilise : `!setaffiliation "Nom du personnage" "Nouvelle affiliation"`')
 
         name, affiliation = args
         user_id = str(ctx.author.id)
@@ -83,7 +80,7 @@ def setup(bot):
         save_user_char(user_id, name.lower(), char)
         await ctx.send(f"✅ L’affiliation de **{name}** a été mise à jour : **{affiliation}**")
 
-    @bot.command(name="profile")
+    @bot.command(name="profile", help='Affiche le profil complet d’un personnage.\nExemple : !profile "TEST A"')
     async def show_profile(ctx):
         """Affiche le profil complet"""
         args = extract_quotes(ctx.message.content)
@@ -107,7 +104,7 @@ def setup(bot):
 
         await ctx.send(embed=embed)
 
-    @bot.command(name="characters")
+    @bot.command(name="characters", help='Liste tous les personnages d’un utilisateur.\nExemple : !characters ou !characters @Utilisateur')
     async def list_characters(ctx, target_user: discord.Member = None):
         """Liste les personnages d’un utilisateur"""
         user = target_user or ctx.author
@@ -132,7 +129,7 @@ def setup(bot):
             )
         await ctx.send(embed=embed)
 
-    @bot.command(name="delete")
+    @bot.command(name="delete", help='Supprime définitivement un personnage (avec confirmation).\nExemple : !delete "TEST A"')
     async def delete_character(ctx, *, character_name):
         """
         Supprime un personnage définitivement après confirmation.
@@ -171,5 +168,3 @@ def setup(bot):
             await ctx.send(f"🗑️ Le personnage **{character_name}** a été supprimé avec succès.")
         else:
             await ctx.send(f"❌ Erreur : impossible de trouver **{character_name}** dans la base de données.")
-
-    

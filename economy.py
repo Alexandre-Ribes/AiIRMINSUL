@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 import random
 import re
+import asyncio
 from utils import get_user_char, save_user_char
 
 
@@ -12,7 +13,10 @@ def extract_quotes(text):
 
 def setup(bot):
 
-    @bot.command(name="deposit")
+    @bot.command(
+        name="deposit",
+        help='Dépose de l’argent à la banque.\nExemple : !deposit "TEST A" 200 ou !deposit "TEST A" all'
+    )
     async def deposit(ctx, *, args):
         """Déposer de l'argent à la banque"""
         parts = extract_quotes(args)
@@ -45,7 +49,10 @@ def setup(bot):
 
     # ----------------------------------------------------
 
-    @bot.command(name="withdraw")
+    @bot.command(
+        name="withdraw",
+        help='Retire de l’argent de la banque.\nExemple : !withdraw "TEST A" 100 ou !withdraw "TEST A" all'
+    )
     async def withdraw(ctx, *, args):
         """Retirer de l'argent de la banque"""
         parts = extract_quotes(args)
@@ -78,10 +85,12 @@ def setup(bot):
 
     # ----------------------------------------------------
 
-    @bot.command(name="pay")
+    @bot.command(
+        name="pay",
+        help='Permet de payer un autre joueur.\nExemple : !pay "TEST A" @User "TEST B" 150'
+    )
     async def pay(ctx, *, args):
         """Un joueur paie un autre joueur"""
-        # Format attendu : !pay "Nom du perso" @User "Nom du perso" <montant>
         parts = extract_quotes(args)
         if len(parts) < 2:
             return await ctx.send('❌ Utilise : `!pay "Ton perso" @User "Son perso" <montant|all>`')
@@ -126,10 +135,12 @@ def setup(bot):
 
     # ----------------------------------------------------
 
-    @bot.command(name="rob")
+    @bot.command(
+        name="rob",
+        help='Tente de voler un autre joueur (avec confirmation).\nExemple : !rob "TEST A" @User "TEST B"'
+    )
     async def rob(ctx, *, args):
         """Tente de voler un joueur avec confirmation"""
-        # Format : !rob "Ton perso" @User "Son perso"
         parts = extract_quotes(args)
         if len(parts) < 2:
             return await ctx.send('❌ Utilise : `!rob "Ton perso" @User "Son perso"`')
@@ -159,13 +170,12 @@ def setup(bot):
 
         try:
             msg = await bot.wait_for("message", timeout=15.0, check=check)
-        except:
+        except asyncio.TimeoutError:
             return await ctx.send("⏱️ Temps écoulé, le vol a été annulé.")
 
         if msg.content == "❌":
             return await ctx.send(f"🚫 {target.mention} a refusé le vol!")
 
-        # Tentative de vol
         success = random.choice([True, False])
         if success:
             stolen = random.randint(1, victim["pocket_money"])
@@ -180,20 +190,19 @@ def setup(bot):
             save_user_char(robber_id, robber_name, robber)
             await ctx.send(f"🚨 **{robber_name}** a raté le vol et a perdu {fine}$ en amende !")
 
+    # ----------------------------------------------------
 
-    @bot.command(name="buy")
+    @bot.command(
+        name="buy",
+        help='Permet d’acheter un objet (confirmation requise).\nExemple : !buy "TEST A" 250'
+    )
     async def buy(ctx, *, args):
-        """
-        Permet d'acheter quelque chose (confirme avant de retirer l'argent)
-        Usage : !buy "Nom du personnage" 250
-        """
+        """Permet d'acheter quelque chose avec confirmation"""
         quotes = extract_quotes(args)
         if not quotes:
             return await ctx.send('❌ Utilise : `!buy "Nom du personnage" <montant>`')
 
         character_name = quotes[0]
-
-        # Supprimer le nom cité pour isoler le montant
         remaining = args.replace(f'"{character_name}"', '').strip()
 
         try:
@@ -210,15 +219,9 @@ def setup(bot):
             return await ctx.send(f"❌ Le personnage **{character_name}** n'existe pas.")
 
         if char.get("pocket_money", 0) < amount:
-            return await ctx.send(
-                f"❌ {character_name} n’a pas assez d’argent (disponible : {char.get('pocket_money', 0)}$)."
-            )
+            return await ctx.send(f"❌ {character_name} n’a pas assez d’argent (disponible : {char.get('pocket_money', 0)}$).")
 
-        # Confirmation
-        await ctx.send(
-            f"{ctx.author.mention}, confirme l'achat de **{amount}$** avec **{character_name}** ?\n"
-            "✅ pour confirmer, ❌ pour annuler (15 secondes)."
-        )
+        await ctx.send(f"{ctx.author.mention}, confirme l'achat de **{amount}$** avec **{character_name}** ?\n✅ pour confirmer, ❌ pour annuler (15 secondes).")
 
         def check(m):
             return m.author == ctx.author and m.channel == ctx.channel and m.content in ["✅", "❌"]
@@ -231,40 +234,31 @@ def setup(bot):
         if reply.content == "❌":
             return await ctx.send("❌ Achat annulé.")
 
-        # Achat confirmé
         char["pocket_money"] -= amount
         save_user_char(user_id, character_name, char)
 
-        await ctx.send(
-            f"✅ Achat confirmé ! **{character_name}** a dépensé **{amount}$**.\n"
-            f"💰 Nouveau solde : {char['pocket_money']}$"
-        )
+        await ctx.send(f"✅ Achat confirmé ! **{character_name}** a dépensé **{amount}$**.\n💰 Nouveau solde : {char['pocket_money']}$")
 
+    # ----------------------------------------------------
 
-    @bot.command(name="generate")
+    @bot.command(
+        name="generate",
+        help='[ADMIN] Ajoute de l’argent à un personnage.\nExemple : !generate @User "TEST A" 500'
+    )
     @commands.has_permissions(administrator=True)
     async def generate_money(ctx, *, args):
-        """
-        ADMIN ONLY
-        Usage: !generate @User "Nom du personnage" <montant>
-        Ex : !generate @Jaerod "TEST B" 500
-        """
-        # Récupère mentions et quoted names
+        """Permet à un administrateur de générer de l’argent pour un personnage"""
         mentions = ctx.message.mentions
         if not mentions:
-            return await ctx.send("❌ Mentionne l'utilisateur qui doit recevoir l'argent. Ex: `!generate @User \"Nom\" 500`")
+            return await ctx.send("❌ Mentionne l'utilisateur. Ex : `!generate @User \"Nom\" 500`")
         target = mentions[0]
 
         quotes = extract_quotes(args)
         if not quotes:
-            return await ctx.send('❌ Indique le nom du personnage entre guillemets. Ex: `!generate @User \"Nom du perso\" 500`')
+            return await ctx.send('❌ Indique le nom du personnage entre guillemets. Ex : `!generate @User "Nom du perso" 500`')
 
-        # on prend le premier quoted text comme nom du personnage
         char_name = quotes[0]
-        # retire les quoted parts et la mention pour isoler le montant
-        remaining = args
-        remaining = remaining.replace(f'"{char_name}"', '')
-        remaining = remaining.replace(target.mention, '').strip()
+        remaining = args.replace(f'"{char_name}"', '').replace(target.mention, '').strip()
 
         try:
             amount = int(remaining.split()[0])
@@ -274,14 +268,12 @@ def setup(bot):
         if amount <= 0:
             return await ctx.send("❌ Le montant doit être positif.")
 
-        # récupération du personnage
         user_id = str(target.id)
         char = get_user_char(user_id, char_name)
         if not char:
             return await ctx.send(f"❌ {target.mention} n'a pas de personnage **{char_name}**.")
 
-        # ajoute l'argent
         char['pocket_money'] = char.get('pocket_money', 0) + amount
         save_user_char(user_id, char_name, char)
 
-        await ctx.send(f"✅ {amount}$ ajoutés à **{char_name}** ({target.mention}). Nouveau solde en poche: {char['pocket_money']}$")
+        await ctx.send(f"✅ {amount}$ ajoutés à **{char_name}** ({target.mention}). Nouveau solde en poche : {char['pocket_money']}$")
