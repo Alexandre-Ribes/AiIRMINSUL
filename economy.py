@@ -133,62 +133,6 @@ def setup(bot):
         save_user_char(receiver_id, receiver_name, receiver)
         await ctx.send(f"💸 **{giver_name}** a payé {amount}$ à **{receiver_name}** ({target.mention}).")
 
-    # ----------------------------------------------------
-
-    @bot.command(
-        name="rob",
-        help='Tente de voler un autre joueur (avec confirmation).\nExemple : !rob "TEST A" @User "TEST B"'
-    )
-    async def rob(ctx, *, args):
-        """Tente de voler un joueur avec confirmation"""
-        parts = extract_quotes(args)
-        if len(parts) < 2:
-            return await ctx.send('❌ Utilise : `!rob "Ton perso" @User "Son perso"`')
-
-        robber_name, victim_name = parts[:2]
-        mentions = ctx.message.mentions
-        if not mentions:
-            return await ctx.send("❌ Mentionne la victime à voler.")
-        target = mentions[0]
-
-        robber_id = str(ctx.author.id)
-        victim_id = str(target.id)
-        robber = get_user_char(robber_id, robber_name)
-        victim = get_user_char(victim_id, victim_name)
-
-        if not robber:
-            return await ctx.send("❌ Ton personnage n’existe pas.")
-        if not victim:
-            return await ctx.send(f"❌ {target.mention} n’a pas ce personnage.")
-        if victim["pocket_money"] <= 0:
-            return await ctx.send("❌ La victime n’a pas d’argent.")
-
-        await ctx.send(f"{target.mention}, **{robber_name}** veut te voler. Tape ✅ pour accepter ou ❌ pour refuser. (15 secondes)")
-
-        def check(m):
-            return m.author == target and m.content in ["✅", "❌"]
-
-        try:
-            msg = await bot.wait_for("message", timeout=15.0, check=check)
-        except asyncio.TimeoutError:
-            return await ctx.send("⏱️ Temps écoulé, le vol a été annulé.")
-
-        if msg.content == "❌":
-            return await ctx.send(f"🚫 {target.mention} a refusé le vol!")
-
-        success = random.choice([True, False])
-        if success:
-            stolen = random.randint(1, victim["pocket_money"])
-            victim["pocket_money"] -= stolen
-            robber["pocket_money"] += stolen
-            save_user_char(robber_id, robber_name, robber)
-            save_user_char(victim_id, victim_name, victim)
-            await ctx.send(f"🕵️ **{robber_name}** a volé {stolen}$ à **{victim_name}** ({target.mention}) !")
-        else:
-            fine = min(20, robber["pocket_money"])
-            robber["pocket_money"] -= fine
-            save_user_char(robber_id, robber_name, robber)
-            await ctx.send(f"🚨 **{robber_name}** a raté le vol et a perdu {fine}$ en amende !")
 
     # ----------------------------------------------------
 
