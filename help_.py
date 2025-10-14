@@ -27,12 +27,16 @@ class HelpView(discord.ui.View):
         await interaction.message.delete()
 
 
-def extract_example(text):
-    """Cherche une ligne d’exemple dans la docstring, ex: Usage: ou Ex:"""
+def extract_examples(text):
+    """
+    Extrait toutes les lignes commençant par 'Exemple', 'Usage' ou 'Ex:' dans la docstring.
+    """
     if not text:
-        return None
-    match = re.search(r"(?:Exemple|Usage|Ex)[:：]\s*(.*)", text, re.IGNORECASE)
-    return match.group(1).strip() if match else None
+        return []
+
+    # Récupère toutes les lignes correspondantes
+    matches = re.findall(r"(?:Exemple|Usage|Ex)[:：]\s*(.*)", text, re.IGNORECASE)
+    return [m.strip() for m in matches if m.strip()]
 
 
 def categorize_command(cmd_name):
@@ -42,7 +46,7 @@ def categorize_command(cmd_name):
         return "🧍 Profil"
     elif name in ["deposit", "withdraw", "pay", "rob", "buy"]:
         return "💰 Économie"
-    elif name in ["generate", "announce", "annonce"]:
+    elif name in ["generate", "announce"]:
         return "⚙️ Admin"
     else:
         return "📦 Autres"
@@ -56,14 +60,16 @@ def setup(bot):
         Exemple: !help
         """
 
-        # Si l'utilisateur demande une commande spécifique
+        # 🔍 Si l'utilisateur demande une commande spécifique
         if command_name:
             command = bot.get_command(command_name)
             if not command:
                 return await ctx.send(f"❌ La commande `{command_name}` n'existe pas.")
 
             desc = command.help.split("\n")[0] if command.help else "Pas de description."
-            example = extract_example(command.help)
+            examples = extract_examples(command.help)
+
+            # Vérifie si c'est une commande admin
             if getattr(command, "checks", None):
                 for check in command.checks:
                     if "administrator" in str(check):
@@ -74,12 +80,16 @@ def setup(bot):
                 description=desc,
                 color=discord.Color.teal()
             )
-            if example:
-                embed.add_field(name="🧩 Exemple", value=f"`{example}`", inline=False)
-            await ctx.send(embed=embed)
-            return  # <- important pour éviter d'envoyer la liste complète après
 
-        # Sinon, affiche toutes les commandes avec navigation par catégorie
+            # Ajoute les exemples trouvés
+            if examples:
+                formatted_examples = "\n".join(f"`{ex}`" for ex in examples)
+                embed.add_field(name="🧩 Exemples", value=formatted_examples, inline=False)
+
+            await ctx.send(embed=embed)
+            return  # Évite d'envoyer la liste complète
+
+        # 📚 Sinon, affiche la liste interactive
         commands_by_category = {}
         for cmd in bot.commands:
             if cmd.hidden:
@@ -98,7 +108,7 @@ def setup(bot):
         )
         home.add_field(name="🧍 Profil", value="Gestion des personnages.", inline=True)
         home.add_field(name="💰 Économie", value="Gestion de l'argent et transactions.", inline=True)
-        home.add_field(name="⚙️ Admin", value="Commandes réservées aux admins.", inline=True)
+        home.add_field(name="⚙️ Admin", value="Commandes réservées aux administrateurs.", inline=True)
         home.set_footer(text=f"Demandé par {ctx.author.display_name}")
         embeds.append(home)
 
@@ -107,18 +117,22 @@ def setup(bot):
             embed = discord.Embed(title=category, color=discord.Color.teal())
             for cmd in sorted(cmds, key=lambda c: c.name):
                 desc = cmd.help.split("\n")[0] if cmd.help else "Pas de description."
-                example = extract_example(cmd.help)
-                # Marque [ADMIN] si nécessaire
+                examples = extract_examples(cmd.help)
+
+                # Marque les commandes admin
                 if getattr(cmd, "checks", None):
                     for check in cmd.checks:
                         if "administrator" in str(check):
                             desc = "[ADMIN] " + desc
+
                 field_value = desc
-                if example:
-                    field_value += f"\n🧩 **Exemple :** `{example}`"
+                if examples:
+                    formatted = "\n".join(f"`{ex}`" for ex in examples)
+                    field_value += f"\n🧩 **Exemples :**\n{formatted}"
+
                 embed.add_field(name=f"`!{cmd.name}`", value=field_value, inline=False)
             embeds.append(embed)
 
-        # Envoie le message avec boutons
+        # Envoie le menu interactif
         view = HelpView(embeds)
         await ctx.send(embed=embeds[0], view=view)
