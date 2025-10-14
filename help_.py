@@ -76,13 +76,13 @@ def setup(bot):
                 main_desc = get_main_description(help_text)
                 examples = extract_examples(help_text)
 
-                # Si il y a un exemple, on le met comme syntaxe à utiliser
+                # Si un exemple existe, utiliser le premier comme syntaxe pour Utilisation
                 if examples:
-                    usage = examples[0]  # premier exemple concret comme utilisation
+                    usage = examples[0]
                 else:
-                    usage = create_usage(cmd)  # fallback avec signature si pas d'exemple
+                    usage = f"!{cmd.name} {cmd.signature}" if cmd.signature else f"!{cmd.name}"
 
-                # Marque [ADMIN] si la commande a un check admin
+                # Marque [ADMIN] si nécessaire
                 is_admin = False
                 if getattr(cmd, "checks", None):
                     for check in cmd.checks:
@@ -91,13 +91,15 @@ def setup(bot):
                 if is_admin:
                     main_desc = "[ADMIN] " + main_desc
 
+                # Préparer le texte à afficher
                 field_value = f"{main_desc}\n\n**Utilisation :** `{usage}`"
-                
-                # Affiche les autres exemples si présents
+
+                # Ajouter les autres exemples (s’il y en a)
                 if len(examples) > 1:
-                    field_value += "\n\n**Exemple(s) :**\n" + "\n".join(f"`{e}`" for e in examples[1:])
+                    field_value += "\n\n**Exemple(s) :**\n" + "\n".join(f"`{ex}`" for ex in examples[1:])
 
                 embed.add_field(name=f"`{usage}`", value=field_value, inline=False)
+
 
         embeds = {
             "admin": build_embed("Admin", groups.get("admin", [])),
