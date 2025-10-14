@@ -3,6 +3,7 @@ from discord.ext import commands
 import re
 import economy, profile, admin
 
+
 class HelpView(discord.ui.View):
     def __init__(self, embeds):
         super().__init__(timeout=300)
@@ -64,10 +65,9 @@ def setup(bot):
             )
 
             for cmd in sorted(module_cmds, key=lambda c: c.name):
-                # Récupère la description et les exemples
                 help_text = cmd.help or (cmd.callback.__doc__ or "")
                 lines = help_text.split("\n")
-                main_desc = lines[0] if lines else "Pas de description."
+                main_desc = lines[0].strip() if lines else "Pas de description."
 
                 # Vérifie si commande admin
                 if getattr(cmd, "checks", None):
@@ -75,14 +75,19 @@ def setup(bot):
                         if "administrator" in str(check):
                             main_desc = "[ADMIN] " + main_desc
 
+                # Récupère la syntaxe
+                syntax = f"!{cmd.name} {cmd.signature}" if cmd.signature else f"!{cmd.name}"
+
+                # Récupère les exemples
                 examples = extract_examples(help_text)
-                field_value = main_desc
+                field_value = f"📜 **Description :** {main_desc}\n\n"
+                field_value += f"🧠 **Utilisation :** `{syntax}`"
+
                 if examples:
                     formatted = "\n".join(f"`{ex}`" for ex in examples)
-                    field_value += f"\n🧩 **Exemples :**\n{formatted}"
+                    field_value += f"\n\n🧩 **Exemple(s) :**\n{formatted}"
 
-                # Ajout de la commande à l'embed
-                embed.add_field(name=f"`!{cmd.name}`", value=field_value, inline=False)
+                embed.add_field(name=f"`{syntax}`", value=field_value, inline=False)
 
             embeds.append(embed)
 
@@ -90,7 +95,7 @@ def setup(bot):
         home = discord.Embed(
             title="📖 Aide du Bot",
             description="Utilise les boutons ◀️ et ▶️ pour naviguer entre les modules.\n\n"
-                        "Tape `!help <commande>` pour plus de détails sur une commande spécifique.",
+                        "Tape `!help <commande>` pour plus d'informations sur une commande spécifique.",
             color=discord.Color.blurple()
         )
         home.set_footer(text=f"Demandé par {ctx.author.display_name}")
