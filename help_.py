@@ -1,105 +1,65 @@
 import discord
 from discord.ext import commands
-import re
-import economy, profile, admin
-
-
-class HelpView(discord.ui.View):
-    def __init__(self, embeds):
-        super().__init__(timeout=300)
-        self.embeds = embeds
-        self.current_page = 0
-
-    async def update_page(self, interaction: discord.Interaction):
-        embed = self.embeds[self.current_page]
-        await interaction.response.edit_message(embed=embed, view=self)
-
-    @discord.ui.button(label="◀️", style=discord.ButtonStyle.secondary)
-    async def previous(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_page = (self.current_page - 1) % len(self.embeds)
-        await self.update_page(interaction)
-
-    @discord.ui.button(label="▶️", style=discord.ButtonStyle.secondary)
-    async def next(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_page = (self.current_page + 1) % len(self.embeds)
-        await self.update_page(interaction)
-
-    @discord.ui.button(label="❌ Fermer", style=discord.ButtonStyle.danger)
-    async def close(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.message.delete()
-        self.stop()
-
-
-def extract_examples(text):
-    """Récupère toutes les lignes commençant par Exemple, Usage ou Ex"""
-    if not text:
-        return []
-    matches = re.findall(r"(?:Exemple|Usage|Ex)[:：]\s*(.*)", text, re.IGNORECASE)
-    return [m.strip() for m in matches if m.strip()]
-
 
 def setup(bot):
+
     @bot.command(name="help")
     async def help_command(ctx):
         """
-        Affiche un menu d’aide interactif par module.
-        Exemple : !help
+        Affiche les commandes triées par catégorie :
+        - Admin
+        - Économie
+        - Profil
+        Navigation possible via des boutons.
         """
-        modules = [economy, profile, admin]
-        embeds = []
 
-        for module in modules:
-            module_name = module.__name__.split('.')[-1]  # e.g., "economy"
-            # Récupère les commandes définies dans le module
-            module_cmds = [
-                cmd for cmd in bot.commands
-                if cmd.cog is None and module_name in cmd.callback.__module__
-            ]
-            if not module_cmds:
-                continue
-
+        # Fonction utilitaire pour créer une page selon la catégorie
+        def create_help_embed(category_name, commands_list):
             embed = discord.Embed(
-                title=f"📖 {module_name.capitalize()}",
-                description=f"Commandes du module `{module_name}`",
+                title=f"📚 Aide — Catégorie : {category_name}",
+                description=f"Voici les commandes de la catégorie **{category_name}**",
                 color=discord.Color.teal()
             )
+            if not commands_list:
+                embed.add_field(name="Aucune commande", value="Aucune commande trouvée dans cette catégorie.", inline=False)
+            else:
+                for command in commands_list:
+                    usage = f"`!{command.name} {command.signature}`" if command.signature else f"`!{command.name}`"
+                    desc = command.help if command.help else "Pas de description"
+                    embed.add_field(name=usage, value=desc, inline=False)
+            embed.set_footer(text="Utilise les boutons ci-dessous pour changer de catégorie.")
+            return embed
 
-            for cmd in sorted(module_cmds, key=lambda c: c.name):
-                help_text = cmd.help or (cmd.callback.__doc__ or "")
-                lines = help_text.split("\n")
-                main_desc = lines[0].strip() if lines else "Pas de description."
+        # On trie les commandes par "cog_name" (nom du module)
+        admin_commands = [cmd for cmd in bot.commands if cmd.cog_name and cmd.cog_name.lower() == "admin"]
+        economy_commands = [cmd for cmd in bot.commands if cmd.cog_name and cmd.cog_name.lower() == "economy"]
+        profile_commands = [cmd for cmd in bot.commands if cmd.cog_name and cmd.cog_name.lower() == "profile"]
 
-                # Vérifie si commande admin
-                if getattr(cmd, "checks", None):
-                    for check in cmd.checks:
-                        if "administrator" in str(check):
-                            main_desc = "[ADMIN] " + main_desc
+        # Crée les embeds
+        embeds = {
+            "admin": create_help_embed("Admin", admin_commands),
+            "economy": create_help_embed("Économie", economy_commands),
+            "profile": create_help_embed("Profil", profile_commands)
+        }
 
-                # Récupère la syntaxe
-                syntax = f"!{cmd.name} {cmd.signature}" if cmd.signature else f"!{cmd.name}"
+        # Vue avec boutons
+        class HelpView(discord.ui.View):
+            def __init__(self):
+                super().__init__(timeout=60)
+                self.current = "admin"
 
-                # Récupère les exemples
-                examples = extract_examples(help_text)
-                field_value = f"📜 **Description :** {main_desc}\n\n"
-                field_value += f"🧠 **Utilisation :** `{syntax}`"
+            @discord.ui.button(label="Admin", style=discord.ButtonStyle.primary)
+            async def admin_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+                await interaction.response.edit_message(embed=embeds["admin"], view=self)
 
-                if examples:
-                    formatted = "\n".join(f"`{ex}`" for ex in examples)
-                    field_value += f"\n\n🧩 **Exemple(s) :**\n{formatted}"
+            @discord.ui.button(label="Économie", style=discord.ButtonStyle.success)
+            async def eco_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+                await interaction.response.edit_message(embed=embeds["economy"], view=self)
 
-                embed.add_field(name=f"`{syntax}`", value=field_value, inline=False)
+            @discord.ui.button(label="Profil", style=discord.ButtonStyle.secondary)
+            async def profile_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+                await interaction.response.edit_message(embed=embeds["profile"], view=self)
 
-            embeds.append(embed)
-
-        # Page d'accueil
-        home = discord.Embed(
-            title="📖 Aide du Bot",
-            description="Utilise les boutons ◀️ et ▶️ pour naviguer entre les modules.\n\n"
-                        "Tape `!help <commande>` pour plus d'informations sur une commande spécifique.",
-            color=discord.Color.blurple()
-        )
-        home.set_footer(text=f"Demandé par {ctx.author.display_name}")
-        embeds.insert(0, home)
-
-        view = HelpView(embeds)
-        await ctx.send(embed=embeds[0], view=view)
+        # Envoi du message initial (page Admin par défaut)
+        view = HelpView()
+        await ctx.send(embed=embeds["admin"], view=view)
