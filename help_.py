@@ -5,12 +5,13 @@ import economy, profile, admin  # tes modules
 
 class HelpView(discord.ui.View):
     def __init__(self, embeds):
-        super().__init__(timeout=90)
+        super().__init__(timeout=300)  # Timeout de 5 minutes
         self.embeds = embeds
         self.current_page = 0
 
-    async def update_page(self, interaction):
+    async def update_page(self, interaction: discord.Interaction):
         embed = self.embeds[self.current_page]
+        # Réponse mise à jour correctement
         await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(label="◀️", style=discord.ButtonStyle.secondary)
@@ -25,8 +26,9 @@ class HelpView(discord.ui.View):
 
     @discord.ui.button(label="❌ Fermer", style=discord.ButtonStyle.danger)
     async def close(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # Supprime le message sur lequel la vue est attachée
         await interaction.message.delete()
-
+        self.stop()  # Arrête la vue pour libérer la mémoire
 
 def extract_examples(text):
     """Récupère toutes les lignes commençant par Exemple, Usage ou Ex"""
@@ -34,7 +36,6 @@ def extract_examples(text):
         return []
     matches = re.findall(r"(?:Exemple|Usage|Ex)[:：]\s*(.*)", text, re.IGNORECASE)
     return [m.strip() for m in matches if m.strip()]
-
 
 def setup(bot):
     @bot.command(name="help")
@@ -61,7 +62,7 @@ def setup(bot):
             for cmd in sorted(module_cmds, key=lambda c: c.name):
                 # Description principale
                 desc = cmd.help.split("\n")[0] if cmd.help else "Pas de description."
-                
+
                 # Vérification si commande admin
                 if getattr(cmd, "checks", None):
                     for check in cmd.checks:
@@ -90,5 +91,6 @@ def setup(bot):
         home.set_footer(text=f"Demandé par {ctx.author.display_name}")
         embeds.insert(0, home)
 
+        # Envoie le message avec la vue
         view = HelpView(embeds)
         await ctx.send(embed=embeds[0], view=view)
