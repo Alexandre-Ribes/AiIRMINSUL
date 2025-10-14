@@ -75,8 +75,14 @@ def setup(bot):
                 help_text = cmd.help or (cmd.callback.__doc__ or "")
                 main_desc = get_main_description(help_text)
                 examples = extract_examples(help_text)
-                usage = create_usage(cmd)
-                # Marque [ADMIN] si la commande a un check admin dans sa représentation (heuristique)
+
+                # Si il y a un exemple, on le met comme syntaxe à utiliser
+                if examples:
+                    usage = examples[0]  # premier exemple concret comme utilisation
+                else:
+                    usage = create_usage(cmd)  # fallback avec signature si pas d'exemple
+
+                # Marque [ADMIN] si la commande a un check admin
                 is_admin = False
                 if getattr(cmd, "checks", None):
                     for check in cmd.checks:
@@ -86,11 +92,12 @@ def setup(bot):
                     main_desc = "[ADMIN] " + main_desc
 
                 field_value = f"{main_desc}\n\n**Utilisation :** `{usage}`"
-                if examples:
-                    field_value += "\n\n**Exemple(s) :**\n" + "\n".join(f"`{e}`" for e in examples)
+                
+                # Affiche les autres exemples si présents
+                if len(examples) > 1:
+                    field_value += "\n\n**Exemple(s) :**\n" + "\n".join(f"`{e}`" for e in examples[1:])
+
                 embed.add_field(name=f"`{usage}`", value=field_value, inline=False)
-            embed.set_footer(text="Utilise les boutons ci-dessous pour changer de catégorie.")
-            return embed
 
         embeds = {
             "admin": build_embed("Admin", groups.get("admin", [])),
