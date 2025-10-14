@@ -45,6 +45,7 @@ bot = MyBot(command_prefix="!", intents=intents, help_command=None)
 economy.setup(bot)
 profile.setup(bot)
 help_.setup(bot)
+admin.setup(bot)
 
 print("✅ Toutes les extensions ont été chargées")
 

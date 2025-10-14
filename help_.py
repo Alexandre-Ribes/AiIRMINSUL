@@ -42,22 +42,44 @@ def categorize_command(cmd_name):
         return "🧍 Profil"
     elif name in ["deposit", "withdraw", "pay", "rob", "buy"]:
         return "💰 Économie"
-    elif name in ["generate", "annonce"]:
+    elif name in ["generate", "announce", "annonce"]:
         return "⚙️ Admin"
     else:
         return "📦 Autres"
 
 
 def setup(bot):
-
     @bot.command(name="help")
-    async def help_command(ctx):
+    async def help_command(ctx, *, command_name: str = None):
         """
         Affiche un menu d’aide interactif organisé par catégorie.
         Exemple: !help
         """
 
-        # 🧠 Récupère toutes les commandes visibles
+        # Si l'utilisateur demande une commande spécifique
+        if command_name:
+            command = bot.get_command(command_name)
+            if not command:
+                return await ctx.send(f"❌ La commande `{command_name}` n'existe pas.")
+
+            desc = command.help.split("\n")[0] if command.help else "Pas de description."
+            example = extract_example(command.help)
+            if getattr(command, "checks", None):
+                for check in command.checks:
+                    if "administrator" in str(check):
+                        desc = "[ADMIN] " + desc
+
+            embed = discord.Embed(
+                title=f"📖 Aide : !{command.name}",
+                description=desc,
+                color=discord.Color.teal()
+            )
+            if example:
+                embed.add_field(name="🧩 Exemple", value=f"`{example}`", inline=False)
+            await ctx.send(embed=embed)
+            return  # <- important pour éviter d'envoyer la liste complète après
+
+        # Sinon, affiche toutes les commandes avec navigation par catégorie
         commands_by_category = {}
         for cmd in bot.commands:
             if cmd.hidden:
@@ -67,7 +89,7 @@ def setup(bot):
 
         embeds = []
 
-        # Page d’accueil
+        # Page d'accueil
         home = discord.Embed(
             title="📖 Aide du Bot",
             description="Utilise les boutons ◀️ et ▶️ pour naviguer entre les catégories.\n\n"
@@ -84,16 +106,17 @@ def setup(bot):
         for category, cmds in commands_by_category.items():
             embed = discord.Embed(title=category, color=discord.Color.teal())
             for cmd in sorted(cmds, key=lambda c: c.name):
-                example = extract_example(cmd.help)
                 desc = cmd.help.split("\n")[0] if cmd.help else "Pas de description."
+                example = extract_example(cmd.help)
+                # Marque [ADMIN] si nécessaire
+                if getattr(cmd, "checks", None):
+                    for check in cmd.checks:
+                        if "administrator" in str(check):
+                            desc = "[ADMIN] " + desc
                 field_value = desc
                 if example:
                     field_value += f"\n🧩 **Exemple :** `{example}`"
-                embed.add_field(
-                    name=f"`!{cmd.name}`",
-                    value=field_value,
-                    inline=False
-                )
+                embed.add_field(name=f"`!{cmd.name}`", value=field_value, inline=False)
             embeds.append(embed)
 
         # Envoie le message avec boutons
