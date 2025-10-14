@@ -58,9 +58,21 @@ def setup(bot):
         if not char:
             return await ctx.send(f"❌ Le personnage **{old_name}** n'existe pas !")
 
+        # Mettre à jour le nom dans le dictionnaire
         char["nom"] = new_name
-        save_user_char(user_id, new_name.lower(), char)
+
+        # Récupérer toutes les données de l'utilisateur
+        from utils import load_data, save_data
+        data = load_data()
+
+        # Supprimer l'ancienne clé et ajouter la nouvelle avec les mêmes données
+        if user_id in data and old_name.lower() in data[user_id]:
+            data[user_id][new_name.lower()] = char
+            del data[user_id][old_name.lower()]
+            save_data(data)
+
         await ctx.send(f"✅ Le personnage **{old_name}** a été renommé en **{new_name}**.")
+
 
     @bot.command(name="setaffiliation", help='Change l’affiliation d’un personnage.\nExemple : !setaffiliation "TEST A" "Ordre Jedi"')
     async def set_affiliation(ctx):

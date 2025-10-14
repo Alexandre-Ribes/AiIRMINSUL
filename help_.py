@@ -43,21 +43,12 @@ def setup(bot):
         Affiche un menu d’aide interactif par module.
         Exemple : !help
         """
-        # récupère les modules et leurs commandes
         modules = [economy, profile, admin]
         embeds = []
 
         for module in modules:
-            cmds = []
-            # Cherche toutes les fonctions qui ont été enregistrées comme commandes dans ce module
-            for attr_name in dir(module):
-                attr = getattr(module, attr_name)
-                if callable(attr) and hasattr(attr, "__doc__") and hasattr(attr, "setup"):  
-                    # Les commandes sont enregistrées via setup(bot)
-                    pass  # on ne récupère que via bot.commands
-            # On récupère toutes les commandes déjà enregistrées dans bot qui appartiennent au module
+            # Récupération des commandes du module
             module_cmds = [cmd for cmd in bot.commands if cmd.cog is None and cmd.__module__ == module.__name__]
-
             if not module_cmds:
                 continue
 
@@ -66,19 +57,27 @@ def setup(bot):
                 description=f"Commandes du module `{module.__name__}`",
                 color=discord.Color.teal()
             )
+
             for cmd in sorted(module_cmds, key=lambda c: c.name):
+                # Description principale
                 desc = cmd.help.split("\n")[0] if cmd.help else "Pas de description."
-                examples = extract_examples(cmd.help)
-                # marque admin si nécessaire
+                
+                # Vérification si commande admin
                 if getattr(cmd, "checks", None):
                     for check in cmd.checks:
                         if "administrator" in str(check):
                             desc = "[ADMIN] " + desc
+
+                # Extraction des exemples
+                examples = extract_examples(cmd.help)
                 field_value = desc
                 if examples:
                     formatted = "\n".join(f"`{ex}`" for ex in examples)
                     field_value += f"\n🧩 **Exemples :**\n{formatted}"
+
+                # Ajout de la commande à l'embed
                 embed.add_field(name=f"`!{cmd.name}`", value=field_value, inline=False)
+
             embeds.append(embed)
 
         # Page d'accueil
