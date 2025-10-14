@@ -28,11 +28,14 @@ class HelpView(discord.ui.View):
         await interaction.message.delete()
         self.stop()
 
+
 def extract_examples(text):
+    """Récupère toutes les lignes commençant par Exemple, Usage ou Ex"""
     if not text:
         return []
     matches = re.findall(r"(?:Exemple|Usage|Ex)[:：]\s*(.*)", text, re.IGNORECASE)
     return [m.strip() for m in matches if m.strip()]
+
 
 def setup(bot):
     @bot.command(name="help")
@@ -46,7 +49,7 @@ def setup(bot):
 
         for module in modules:
             module_name = module.__name__.split('.')[-1]  # e.g., "economy"
-            # Récupère les commandes appartenant au module
+            # Récupère les commandes définies dans le module
             module_cmds = [
                 cmd for cmd in bot.commands
                 if cmd.cog is None and module_name in cmd.callback.__module__
@@ -61,17 +64,24 @@ def setup(bot):
             )
 
             for cmd in sorted(module_cmds, key=lambda c: c.name):
-                desc = cmd.help.split("\n")[0] if cmd.help else "Pas de description."
-                # Vérifie admin
+                # Récupère la description et les exemples
+                help_text = cmd.help or (cmd.callback.__doc__ or "")
+                lines = help_text.split("\n")
+                main_desc = lines[0] if lines else "Pas de description."
+
+                # Vérifie si commande admin
                 if getattr(cmd, "checks", None):
                     for check in cmd.checks:
                         if "administrator" in str(check):
-                            desc = "[ADMIN] " + desc
-                examples = extract_examples(cmd.help)
-                field_value = desc
+                            main_desc = "[ADMIN] " + main_desc
+
+                examples = extract_examples(help_text)
+                field_value = main_desc
                 if examples:
                     formatted = "\n".join(f"`{ex}`" for ex in examples)
                     field_value += f"\n🧩 **Exemples :**\n{formatted}"
+
+                # Ajout de la commande à l'embed
                 embed.add_field(name=f"`!{cmd.name}`", value=field_value, inline=False)
 
             embeds.append(embed)

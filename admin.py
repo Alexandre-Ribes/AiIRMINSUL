@@ -30,7 +30,6 @@ def setup(bot):
             description=content,
             color=discord.Color.orange()
         )
-        embed.set_footer(text=f"Annonce publiée par {ctx.author.display_name}")
 
         await ctx.send(embed=embed)
 
