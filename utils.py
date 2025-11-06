@@ -1,11 +1,10 @@
-# utils.py
 import firebase_admin
 from firebase_admin import firestore
-import firebase  # ton firebase.py qui initialise l'app
+import firebase  # ton fichier firebase.py qui initialise Firebase
 
 db = firestore.client()
 
-# ===================== FONCTIONS =====================
+# ===================== FONCTIONS EXISTANTES =====================
 
 def load_data():
     """
@@ -54,3 +53,53 @@ def save_user_char(user_id, char_name, char_data):
         chars = {}
     chars[char_name.lower()] = char_data
     doc_ref.set(chars)
+
+
+# ===================== VÉRIFICATION DE LA BASE =====================
+
+def check_and_fix_database():
+    """
+    Vérifie et corrige tous les personnages de tous les utilisateurs dans Firestore.
+    Ajoute les champs manquants (ex: inventory) si besoin.
+    """
+    print("🔍 Vérification de la base de données Firestore...")
+
+    users_ref = db.collection("users")
+    users = users_ref.stream()
+    updated_count = 0
+    total_users = 0
+
+    for user_doc in users:
+        total_users += 1
+        user_id = user_doc.id
+        user_data = user_doc.to_dict()
+
+        if not user_data:
+            continue
+
+        characters = user_data.get("characters", {})
+        modified = False
+
+        for char_name, char_data in characters.items():
+            default_fields = {
+                "nom": char_name.upper(),
+                "pocket_money": 0,
+                "bank_money": 0,
+                "affiliation": "",
+                "inventory": {}
+            }
+
+            for key, default_value in default_fields.items():
+                if key not in char_data:
+                    print(f"🩹 Ajout du champ manquant '{key}' pour {char_name} (user {user_id})")
+                    char_data[key] = default_value
+                    modified = True
+
+            characters[char_name] = char_data
+
+        if modified:
+            user_data["characters"] = characters
+            users_ref.document(user_id).set(user_data)
+            updated_count += 1
+
+    print(f"✅ Vérification terminée : {updated_count} utilisateur(s) mis à jour sur {total_users}.")

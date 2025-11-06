@@ -9,50 +9,7 @@ from discord.ext import commands
 import economy, profile,admin, help_
 
 from keep_alive import keep_alive  # keep_alive.py
-
-import firebase_admin
-from firebase_admin import credentials, db
-
-def check_and_fix_database():
-    print("🔍 Vérification de la base de données Firebase...")
-
-    ref = db.reference("/users")
-    users_data = ref.get()
-
-    if not users_data:
-        print("⚠️ Aucun utilisateur trouvé dans la base.")
-        return
-
-    updated_count = 0
-
-    for user_id, user_data in users_data.items():
-        chars_ref = db.reference(f"/users/{user_id}/characters")
-        characters = user_data.get("characters", {})
-
-        for char_name, char_data in characters.items():
-            # Valeurs par défaut attendues
-            default_fields = {
-                "nom": char_name.upper(),
-                "pocket_money": 0,
-                "bank_money": 0,
-                "affiliation": "",
-                "inventory": {}
-            }
-
-            modified = False
-
-            for key, default_value in default_fields.items():
-                if key not in char_data:
-                    print(f"🩹 Ajout du champ manquant '{key}' pour {char_name} (user {user_id})")
-                    char_data[key] = default_value
-                    modified = True
-
-            # Mise à jour dans Firebase uniquement si nécessaire
-            if modified:
-                chars_ref.child(char_name).update(char_data)
-                updated_count += 1
-
-    print(f"✅ Vérification terminée : {updated_count} personnage(s) mis à jour.")
+from utils import check_and_fix_database
 
 # ===================== CHARGEMENT DES VARIABLES =====================
 load_dotenv()
@@ -118,8 +75,9 @@ async def on_command_error(ctx, error):
 # ===================== LANCEMENT =====================
 if __name__ == "__main__":
     keep_alive()  # Lance le mini-serveur Flask pour UptimeRobot
-    check_and_fix_database()
     if not TOKEN:
         print("❌ Erreur : le token n'a pas été défini !")
     else:
+        print("🔎 Vérification automatique de Firestore...")
+        check_and_fix_database()
         bot.run(TOKEN)
