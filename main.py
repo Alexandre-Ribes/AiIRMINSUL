@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 
 # Extensions
-import economy, profile,admin, help_
+import economy, profile,admin, help_ , inventory
 
 from keep_alive import keep_alive  # keep_alive.py
 from utils import check_and_fix_database
@@ -46,6 +46,7 @@ economy.setup(bot)
 profile.setup(bot)
 help_.setup(bot)
 admin.setup(bot)
+inventory.setup(bot)
 
 print("✅ Toutes les extensions ont été chargées")
 
