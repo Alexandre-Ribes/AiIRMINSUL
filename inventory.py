@@ -1,7 +1,7 @@
 # inventory.py
 import discord
 from discord.ext import commands
-from utils import get_user_char, save_user_char, get_main_description
+from utils import get_user_char, save_user_char, load_data
 
 def setup(bot):
 
