@@ -102,7 +102,7 @@ def check_and_fix_database():
                 "pocket_money": 0,
                 "bank_money": 0,
                 "affiliation": "",
-                "inventory": {}
+                "inventory": []
             }
 
             for key, default_value in default_fields.items():
