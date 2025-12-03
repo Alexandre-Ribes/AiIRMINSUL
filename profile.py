@@ -180,3 +180,30 @@ def setup(bot):
             await ctx.send(f"🗑️ Le personnage **{character_name}** a été supprimé avec succès.")
         else:
             await ctx.send(f"❌ Erreur : impossible de trouver **{character_name}** dans la base de données.")
+
+
+    @bot.command(name="roll", help='Lance un dé . \nExemple: !1d20')
+        async def roll(ctx, dice: str):
+            """
+            Lance des dés.
+            Usage: !roll XdY (ex: !roll 3d6)
+            """
+            # Vérification du format
+            match = re.fullmatch(r"(\d+)d(\d+)", dice.lower())
+            if not match:
+                return await ctx.send("❌ Format invalide ! Utilise `!roll XdY`, ex: `!roll 2d20`")
+
+            num_dice, num_faces = int(match[1]), int(match[2])
+
+            if num_dice < 1 or num_dice > 100:
+                return await ctx.send("❌ Tu peux lancer entre 1 et 100 dés maximum.")
+            if num_faces < 2 or num_faces > 1000:
+                return await ctx.send("❌ Chaque dé doit avoir entre 2 et 1000 faces.")
+
+            # Lancer les dés avec secrets pour de vrais résultats aléatoires
+            rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
+            total = sum(rolls)
+
+            # Préparer le message
+            rolls_str = ", ".join(str(r) for r in rolls)
+            await ctx.send(f"🎲 **Résultats pour {num_dice}d{num_faces} :**\n{rolls_str}\n**Total : {total}**")
