@@ -2,6 +2,8 @@ import discord
 from discord.ext import commands
 import re
 import asyncio
+
+import secrets
 from utils import get_user_char, save_user_char, load_data
 
 def setup(bot):
@@ -182,28 +184,44 @@ def setup(bot):
             await ctx.send(f"❌ Erreur : impossible de trouver **{character_name}** dans la base de données.")
 
 
-    @bot.command(name="roll", help='Lance un dé . \nExemple: !1d20')
-        async def roll(ctx, dice: str):
-            """
-            Lance des dés.
-            Usage: !roll XdY (ex: !roll 3d6)
-            """
-            # Vérification du format
-            match = re.fullmatch(r"(\d+)d(\d+)", dice.lower())
-            if not match:
-                return await ctx.send("❌ Format invalide ! Utilise `!roll XdY`, ex: `!roll 2d20`")
+def setup(bot):
+    @bot.command(name="roll", help='Lance un dé.\nExemple : !roll 1d20')
+    async def roll(ctx, dice: str):
+        """
+        Lance des dés.
+        Usage: !roll XdY (ex: !roll 3d6)
+        """
+        # Vérification du format
+        match = re.fullmatch(r"(\d+)d(\d+)", dice.lower())
+        if not match:
+            return await ctx.send("❌ Format invalide ! Utilise `!roll XdY`, ex: `!roll 2d20`")
 
-            num_dice, num_faces = int(match[1]), int(match[2])
+        num_dice, num_faces = int(match[1]), int(match[2])
 
-            if num_dice < 1 or num_dice > 100:
-                return await ctx.send("❌ Tu peux lancer entre 1 et 100 dés maximum.")
-            if num_faces < 2 or num_faces > 1000:
-                return await ctx.send("❌ Chaque dé doit avoir entre 2 et 1000 faces.")
+        if num_dice < 1 or num_dice > 100:
+            return await ctx.send("❌ Tu peux lancer entre 1 et 100 dés maximum.")
+        if num_faces < 2 or num_faces > 1000:
+            return await ctx.send("❌ Chaque dé doit avoir entre 2 et 1000 faces.")
 
-            # Lancer les dés avec secrets pour de vrais résultats aléatoires
-            rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
-            total = sum(rolls)
+        # Lancer les dés avec secrets
+        rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
+        total = sum(rolls)
+        average = total / num_dice
 
-            # Préparer le message
-            rolls_str = ", ".join(str(r) for r in rolls)
-            await ctx.send(f"🎲 **Résultats pour {num_dice}d{num_faces} :**\n{rolls_str}\n**Total : {total}**")
+        # Déterminer le message unique basé sur la moyenne
+        quartile = num_faces / 4
+        half = num_faces / 2
+        three_quarters = 3 * num_faces / 4
+
+        if average <= quartile:
+            message = "AI-chan n'est pas responsable de ce lancer, veuillez contacter le service client."
+        elif average <= half:
+            message = "AI-chan a glissé lors du lancé."
+        elif average <= three_quarters:
+            message = "Tirage réussi !!"
+        else:
+            message = "AI-chan n'a pas triché, promis !"
+
+        # Préparer le message final
+        rolls_str = ", ".join(str(r) for r in rolls)
+        await ctx.send(f"**Résultats pour {num_dice}d{num_faces} :** {rolls_str}\n**Total : {total}**\n🎲 {message}")
