@@ -225,3 +225,4 @@ def setup(bot):
         # Préparer le message final
         rolls_str = ", ".join(str(r) for r in rolls)
         await ctx.send(f"**Résultats pour {num_dice}d{num_faces} :** {rolls_str}\n**Total : {total}**\n🎲 {message}")
+        
