@@ -183,8 +183,6 @@ def setup(bot):
         else:
             await ctx.send(f"❌ Erreur : impossible de trouver **{character_name}** dans la base de données.")
 
-
-def setup(bot):
     @bot.command(name="roll", help='Lance un dé.\nExemple : !roll 1d20')
     async def roll(ctx, dice: str):
         """
