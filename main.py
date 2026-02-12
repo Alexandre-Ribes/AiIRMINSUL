@@ -55,7 +55,7 @@ print("✅ Toutes les extensions ont été chargées")
 @bot.event
 async def on_ready():
     print(f"{bot.user} est en ligne et prêt !")
-    bot.loop.create_task(monthly_salary_task(bot))
+    bot.loop.create_task(economy.monthly_salary_task(bot))
 
 
 # ===================== ERREURS GLOBALES =====================
