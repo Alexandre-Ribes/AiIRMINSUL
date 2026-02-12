@@ -4,7 +4,7 @@ import random
 import re
 import asyncio
 from utils import get_user_char, save_user_char
-
+import datetime
 
 def extract_quotes(text):
     """Extrait tout ce qui est entre guillemets doubles ("...")"""
@@ -182,3 +182,55 @@ def setup(bot):
         save_user_char(user_id, character_name, char)
 
         await ctx.send(f"✅ Achat confirmé ! **{character_name}** a dépensé **{amount}$**.\n💰 Nouveau solde : {char['pocket_money']}$")
+
+    # ----------------------------------------------------
+
+    @bot.command(name="set_salary",help='Definir le salaire d un personnage.\nExemple: !set_salary "TEST A" 500')
+    async def det_salary(ctx, *,args):
+        parts = extract_quotes(args)
+        if not parts:
+            return await ctx.send('Utilise : `!set_salary "Nom du perso" <montant>`')
+        
+        character_name = parts[0]
+        remaining = args.replace(f'"{character_name}"', '').strip()
+
+
+        try:
+            salary = int(remaining.split()[0])
+        except (ValueError, IndexError):
+            return await ctx.send("❌ Montant invalide. Ex : `!set_salary \"TEST A\" 500`")
+
+        if salary < 0:
+            return await ctx.send("❌ Le salaire ne peut pas être négatif.")
+
+        user_id = str(ctx.author.id)
+        char = get_user_char(user_id, character_name)
+        if not char:
+            return await ctx.send(f"❌ Le personnage **{character_name}** n'existe pas.")
+
+        char["Salaire"] = salary
+        save_user_char(user_id, character_name, char)
+        await ctx.send(f"💼 Le salaire de **{character_name}** a été défini à **{salary}$**.")
+
+
+async def monthly_salary_task(bot):
+    await bot.wait_until_ready()
+
+    while not bot.is_closed():
+        now = datetime.datetime.now()
+        current_month = f"{now.year}-{now.month}"
+
+        if now.day == 1:
+            all_users_chars = get_all_user_chars()
+
+            for user_id, chars in all_users_chars.items():
+                for char in chars:
+                    salaire = char.get("Salaire", 0)
+                    last_paid = char.get("last_salary_month")
+
+                    if salaire > 0 and last_paid != current_month:
+                        char["bank_money"] += salaire
+                        char["last_salary_month"] = current_month
+                        save_user_char(user_id, char["nom"], char)
+
+        await asyncio.sleep(3600)  # vérifie chaque heure

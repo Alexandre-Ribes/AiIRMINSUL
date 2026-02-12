@@ -99,6 +99,7 @@ def check_and_fix_database():
             print(f"   🧾 Vérif du personnage : {char_name}")
             default_fields = {
                 "nom": char_name.upper(),
+                "Salaire": 0
                 "pocket_money": 0,
                 "bank_money": 0,
                 "affiliation": "",
