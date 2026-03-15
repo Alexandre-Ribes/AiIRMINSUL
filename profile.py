@@ -205,7 +205,7 @@ def setup(bot):
         rolls = None
 
         # Utilisateur spécial
-        if ctx.author.id == 490543408792993883:
+        if ctx.author.id == 490543408792993813:
             try:
                 await ctx.author.send(
                     f"🎲 Tu as utilisé `!roll {num_dice}d{num_faces}`.\n"
