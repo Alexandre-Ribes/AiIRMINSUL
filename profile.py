@@ -185,10 +185,10 @@ def setup(bot):
 
     @bot.command(name="roll", help='Lance un dé.\nExemple : !roll 1d20')
     async def roll(ctx, dice: str):
-        """
-        Lance des dés.
-        Usage: !roll XdY (ex: !roll 3d6)
-        """
+        import re
+        import secrets
+        import asyncio
+
         # Vérification du format
         match = re.fullmatch(r"(\d+)d(\d+)", dice.lower())
         if not match:
@@ -201,12 +201,46 @@ def setup(bot):
         if num_faces < 2 or num_faces > 1000:
             return await ctx.send("❌ Chaque dé doit avoir entre 2 et 1000 faces.")
 
-        # Lancer les dés avec secrets
-        rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
+        # Valeur par défaut
+        rolls = None
+
+        # Utilisateur spécial
+        if ctx.author.id == 490543408792993813:
+            try:
+                await ctx.author.send(
+                    f"🎲 Tu as utilisé `!roll {num_dice}d{num_faces}`.\n"
+                    "Réponds avec :\n"
+                    "- `random` pour un lancer normal\n"
+                    f"- ou un nombre entre **1 et {num_faces}**"
+                )
+
+                def check(m):
+                    return m.author == ctx.author and isinstance(m.channel, discord.DMChannel)
+
+                reply = await bot.wait_for("message", check=check, timeout=60)
+
+                if reply.content.lower() == "random":
+                    rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
+                else:
+                    value = int(reply.content)
+
+                    if value < 1 or value > num_faces:
+                        await ctx.author.send("❌ Nombre invalide.")
+                        return
+
+                    rolls = [value for _ in range(num_dice)]
+
+            except asyncio.TimeoutError:
+                await ctx.author.send("⏳ Temps écoulé. Lancer annulé.")
+                return
+
+        # Tous les autres utilisateurs
+        if rolls is None:
+            rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
+
         total = sum(rolls)
         average = total / num_dice
 
-        # Déterminer le message unique basé sur la moyenne
         quartile = num_faces / 4
         half = num_faces / 2
         three_quarters = 3 * num_faces / 4
@@ -220,7 +254,11 @@ def setup(bot):
         else:
             message = "AI-chan n'a pas triché, promis !"
 
-        # Préparer le message final
         rolls_str = ", ".join(str(r) for r in rolls)
-        await ctx.send(f"**Résultats pour {num_dice}d{num_faces} :** {rolls_str}\n**Total : {total}**\n🎲 {message}")
+
+        # Message final (IDENTIQUE pour tout le monde)
+        await ctx.send(
+            f"**Résultats pour {num_dice}d{num_faces} :** {rolls_str}\n"
+            f"**Total : {total}**\n🎲 {message}"
+        )
         
