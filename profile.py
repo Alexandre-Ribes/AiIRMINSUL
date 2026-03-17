@@ -256,8 +256,8 @@ def setup(bot):
 
         rolls_str = ", ".join(str(r) for r in rolls)
 
-        username = ctx.author.name
-        await ctx.author.send(f"Si tu lit ça t'est un giga gay {username} 👀")
+        #username = ctx.author.name
+        #await ctx.author.send(f"Si tu lit ça t'est un giga gay {username} 👀")
 
         # Message final (IDENTIQUE pour tout le monde)
         await ctx.send(
