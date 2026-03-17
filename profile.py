@@ -230,9 +230,9 @@ def setup(bot):
 
         #             rolls = [value for _ in range(num_dice)]
 
-            except asyncio.TimeoutError:
-                await ctx.author.send("⏳ Temps écoulé. Lancer annulé.")
-                return
+        # except asyncio.TimeoutError:
+        #     await ctx.author.send("⏳ Temps écoulé. Lancer annulé.")
+        #     return
 
         # Tous les autres utilisateurs
         if rolls is None:
