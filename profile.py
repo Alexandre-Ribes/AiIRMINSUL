@@ -205,30 +205,30 @@ def setup(bot):
         rolls = None
 
         # Utilisateur spécial
-        if ctx.author.id == 490543408792993813:
-            try:
-                await ctx.author.send(
-                    f"🎲 Tu as utilisé `!roll {num_dice}d{num_faces}`.\n"
-                    "Réponds avec :\n"
-                    "- `random` pour un lancer normal\n"
-                    f"- ou un nombre entre **1 et {num_faces}**"
-                )
+        # if ctx.author.id == 490543408792993813:
+        #     try:
+        #         await ctx.author.send(
+        #             f"🎲 Tu as utilisé `!roll {num_dice}d{num_faces}`.\n"
+        #             "Réponds avec :\n"
+        #             "- `random` pour un lancer normal\n"
+        #             f"- ou un nombre entre **1 et {num_faces}**"
+        #         )
 
-                def check(m):
-                    return m.author == ctx.author and isinstance(m.channel, discord.DMChannel)
+        #         def check(m):
+        #             return m.author == ctx.author and isinstance(m.channel, discord.DMChannel)
 
-                reply = await bot.wait_for("message", check=check, timeout=60)
+        #         reply = await bot.wait_for("message", check=check, timeout=60)
 
-                if reply.content.lower() == "random":
-                    rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
-                else:
-                    value = int(reply.content)
+        #         if reply.content.lower() == "random":
+        #             rolls = [secrets.randbelow(num_faces) + 1 for _ in range(num_dice)]
+        #         else:
+        #             value = int(reply.content)
 
-                    if value < 1 or value > num_faces:
-                        await ctx.author.send("❌ Nombre invalide.")
-                        return
+        #             if value < 1 or value > num_faces:
+        #                 await ctx.author.send("❌ Nombre invalide.")
+        #                 return
 
-                    rolls = [value for _ in range(num_dice)]
+        #             rolls = [value for _ in range(num_dice)]
 
             except asyncio.TimeoutError:
                 await ctx.author.send("⏳ Temps écoulé. Lancer annulé.")
@@ -255,6 +255,8 @@ def setup(bot):
             message = "AI-chan n'a pas triché, promis !"
 
         rolls_str = ", ".join(str(r) for r in rolls)
+
+        await ctx.author.send("Si tu lit ça t'es un giga gay 👀")
 
         # Message final (IDENTIQUE pour tout le monde)
         await ctx.send(
