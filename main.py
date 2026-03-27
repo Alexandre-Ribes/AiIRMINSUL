@@ -21,6 +21,24 @@ intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
+# ===================== TEST DE CONNEXION AU BOT =====================
+async def test_discord_connection(token):
+    """Teste si le token Discord est valide et si l'IP n'est pas bloquée."""
+    import aiohttp
+
+    url = "https://discord.com/api/v10/users/@me"
+    headers = {"Authorization": f"Bot {token}"}
+
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url, headers=headers) as resp:
+            if resp.status == 200:
+                data = await resp.json()
+                print(f"✅ Connexion réussie : {data['username']}#{data['discriminator']}")
+            elif resp.status == 429:
+                print("⚠️ Rate limit ou Cloudflare bloqué (429)")
+            else:
+                print(f"❌ Impossible de se connecter à Discord (HTTP {resp.status})")
+
 
 class MyBot(commands.Bot):
     def __init__(self, **kwargs):
@@ -82,4 +100,5 @@ if __name__ == "__main__":
     else:
         print("🔎 Vérification automatique de Firestore...")
         check_and_fix_database()
+        asyncio.run(test_discord_connection(TOKEN))
         bot.run(TOKEN)
