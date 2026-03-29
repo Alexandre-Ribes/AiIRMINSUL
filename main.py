@@ -11,6 +11,7 @@ import economy, profile,admin, help_ , inventory
 from keep_alive import keep_alive  # keep_alive.py
 from utils import check_and_fix_database
 
+import threading
 # ===================== CHARGEMENT DES VARIABLES =====================
 TOKEN = os.getenv("TOKEN")
 
@@ -93,11 +94,15 @@ async def on_command_error(ctx, error):
 
 # ===================== LANCEMENT =====================
 if __name__ == "__main__":
-    keep_alive()  # Lance le mini-serveur Flask pour UptimeRobot
+    threading.Thread(target=keep_alive).start()
     if not TOKEN:
         print("❌ Erreur : le token n'a pas été défini !")
     else:
         print("🔎 Vérification automatique de Firestore...")
         check_and_fix_database()
-        asyncio.run(test_discord_connection(TOKEN))
-        bot.run(TOKEN)
+        
+        async def main():
+            await test_discord_connection(TOKEN)
+            await bot.start(TOKEN)
+
+        asyncio.run(main())
