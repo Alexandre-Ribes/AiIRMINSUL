@@ -94,6 +94,7 @@ async def on_command_error(ctx, error):
 
 # ===================== LANCEMENT =====================
 if __name__ == "__main__":
+    print(TOKEN)
     threading.Thread(target=keep_alive).start()
     if not TOKEN:
         print("❌ Erreur : le token n'a pas été défini !")
