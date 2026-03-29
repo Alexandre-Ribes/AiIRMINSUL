@@ -12,7 +12,6 @@ from keep_alive import keep_alive  # keep_alive.py
 from utils import check_and_fix_database
 
 # ===================== CHARGEMENT DES VARIABLES =====================
-load_dotenv()
 TOKEN = os.getenv("TOKEN")
 
 
